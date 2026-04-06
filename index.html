@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PokeLight DEX — Perfect Order</title>
+</head>
+<body>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+html,body{background:#111114 !important;margin:0;padding:0}
+body.loading{overflow:hidden}
+
+#pl-loader{position:fixed;inset:0;background:#0a0a0a;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;transition:opacity 0.7s ease,visibility 0.7s ease}
+#pl-loader.hide{opacity:0;visibility:hidden;pointer-events:none}
+.ld-logo{width:140px;height:140px;border-radius:28px;animation:glitch 3s ease-in-out infinite}
+@keyframes glitch{0%,88%,100%{transform:translate(0);filter:none}89%{transform:translate(-5px,2px);filter:hue-rotate(90deg) brightness(1.4)}90%{transform:translate(5px,-2px);filter:hue-rotate(-90deg)}91%{transform:translate(0);filter:none}93%{transform:translate(3px,3px);filter:hue-rotate(180deg) brightness(1.2)}94%{transform:translate(-3px,-2px);filter:none}}
+.ld-title-wrap{overflow:hidden;text-align:center;width:100%;padding:0 20px}
+.ld-title{font-family:'Rajdhani',sans-serif;font-size:72px;font-weight:700;color:#fff;letter-spacing:0.04em;line-height:1;animation:reveal 2.2s cubic-bezier(0.16,1,0.3,1) forwards;text-align:center}
+.ld-title span{color:#E8181A}
+@keyframes reveal{0%{clip-path:inset(0 100% 0 0);opacity:0.5}100%{clip-path:inset(0 0% 0 0);opacity:1}}
+.ld-hex{display:flex;gap:10px}
+.ld-h{font-family:monospace;font-size:15px;color:#333;animation:hexroll 1.8s linear infinite}
+.ld-h:nth-child(1){animation-delay:0s}.ld-h:nth-child(2){animation-delay:0.12s}.ld-h:nth-child(3){animation-delay:0.24s}.ld-h:nth-child(4){animation-delay:0.36s}.ld-h:nth-child(5){animation-delay:0.48s}.ld-h:nth-child(6){animation-delay:0.6s}.ld-h:nth-child(7){animation-delay:0.72s}.ld-h:nth-child(8){animation-delay:0.84s}
+@keyframes hexroll{0%,100%{opacity:0.15;color:#333}50%{opacity:1;color:#E8181A}}
+.ld-line{width:500px;height:1px;background:#151515;position:relative;overflow:hidden;max-width:80vw}
+.ld-line::after{content:'';position:absolute;left:-100%;top:0;height:100%;width:100%;background:linear-gradient(90deg,transparent,#E8181A,transparent);animation:sweep 1.6s linear infinite}
+@keyframes sweep{0%{left:-100%}100%{left:200%}}
+.ld-sub{font-family:'DM Sans',sans-serif;font-size:13px;color:#333;letter-spacing:0.16em;text-transform:uppercase}
+</style>
+
+<script>document.body.classList.add("loading");</script>
+<div id="pl-loader">
+  <div id="pl-enter" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;cursor:pointer;width:100%;height:100%" onclick="startLoader()">
+    <img class="ld-logo" src="https://i.imgur.com/bl9vMAE.png" alt="PokeLight" style="animation:none;opacity:0.7">
+    <div class="ld-title-wrap">
+      <div class="ld-title" style="animation:none;clip-path:none;opacity:0.6;font-size:52px">Poke<span>Light</span> DEX</div>
+    </div>
+    <div id="tap-btn" style="border:1px solid #E8181A;color:#E8181A;font-family:'Rajdhani',sans-serif;font-size:14px;letter-spacing:0.2em;text-transform:uppercase;padding:12px 36px;border-radius:4px;animation:tapblink 1.4s ease-in-out infinite">Tap to Enter</div>
+    <style>@keyframes tapblink{0%,100%{opacity:0.4}50%{opacity:1}}</style>
+  </div>
+  <div id="pl-loading" style="display:none;flex-direction:column;align-items:center;justify-content:center;gap:32px;width:100%;height:100%">
+    <img class="ld-logo" src="https://i.imgur.com/bl9vMAE.png" alt="PokeLight">
+    <div class="ld-title-wrap">
+      <div class="ld-title">Poke<span>Light</span> DEX</div>
+    </div>
+    <div class="ld-hex">
+      <span class="ld-h">4F</span><span class="ld-h">6B</span><span class="ld-h">45</span><span class="ld-h">A1</span><span class="ld-h">3C</span><span class="ld-h">F2</span><span class="ld-h">D8</span><span class="ld-h">7E</span>
+    </div>
+    <div class="ld-line"></div>
+    <div class="ld-sub">Loading card database</div>
+  </div>
+</div>
+
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+html,body{background:#111114 !important;margin:0;padding:0}
+body.loading{overflow:hidden}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--red:#E8181A;--red-dark:#B01214;--black:#0a0a0a;--dark:#111114;--dark2:#1a1a1f;--dark3:#242429;--border:#2a2a30;--text:#f0f0f0;--muted:#777}
+.pl{background:var(--dark);border-radius:0;overflow:hidden;font-family:'DM Sans',sans-serif;color:var(--text)}
+.pl-hero{background:var(--black);padding:18px 24px;position:relative;border-bottom:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pl-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(232,24,26,0.12) 0%,transparent 70%);pointer-events:none}
+.pl-hero-left{display:flex;align-items:flex-start;gap:14px;position:relative}
+.pl-logo{width:50px;height:50px;border-radius:10px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 10px rgba(232,24,26,0.4))}
+.pl-brand-col{display:flex;flex-direction:column;gap:3px}
+.pl-brand{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:#fff;letter-spacing:0.03em;line-height:1}
+.pl-brand span{color:var(--red)}
+.pl-brand-sub{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase}
+.pl-set-row{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.pl-title{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:500;color:#fff;line-height:1.1;margin-bottom:2px}
+.pl-title span{color:#fff}
+.pl-sub{font-size:10px;color:var(--muted);letter-spacing:0.03em}
+.pl-set-art{height:90px;width:auto;object-fit:contain;flex-shrink:0;margin-left:auto;opacity:0.95;filter:drop-shadow(0 0 16px rgba(232,24,26,0.25))}
+.pl-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+.pl-stat{padding:12px 8px;text-align:center;border-right:1px solid var(--border)}
+.pl-stat:last-child{border-right:none}
+.pl-stat-val{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:#fff}
+.pl-stat-val.red{color:var(--red)}
+.pl-stat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:1px}
+.pl-controls{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.pl-search{position:relative}
+.pl-search input{width:100%;padding:9px 14px 9px 36px;background:var(--dark3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:#fff;outline:none;font-family:'DM Sans',sans-serif;transition:border-color 0.2s}
+.pl-search input::placeholder{color:var(--muted)}
+.pl-search input:focus{border-color:var(--red)}
+.pl-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--muted)}
+.pl-pills{display:flex;gap:5px;flex-wrap:wrap}
+.pl-pill{padding:4px 11px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all 0.15s;white-space:nowrap;font-family:'DM Sans',sans-serif}
+.pl-pill:hover{border-color:var(--red);color:var(--red)}
+.pl-pill.on{background:var(--red);color:#fff;border-color:var(--red)}
+.pl-grid-wrap{padding:14px}
+.pl-count{font-size:11px;color:var(--muted);margin-bottom:12px;letter-spacing:0.03em}
+
+
+
+
+.pl-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+@media(max-width:900px){.pl-grid{grid-template-columns:repeat(6,1fr);gap:6px}}
+@media(max-width:600px){.pl-grid{grid-template-columns:repeat(3,1fr);gap:8px}}
+@media(max-width:400px){.pl-grid{grid-template-columns:repeat(2,1fr);gap:8px}}
+@media(max-width:600px){.pl-card-body{padding:8px 9px}.pl-card-name{font-size:12px}.pl-card-rarity{font-size:10px}.pl-card-num{font-size:10px}}
+@media(max-width:600px){.pl-hero{padding:12px 14px;gap:10px}.pl-logo{width:38px;height:38px}.pl-brand{font-size:18px}.pl-set-art{height:55px}.pl-brand-sub{display:none}.pl-set-row{margin-top:5px;padding-top:5px}}
+@media(max-width:600px){.pl-stat{padding:8px 4px}.pl-stat-val{font-size:15px}.pl-stat-lbl{font-size:8px}}
+@media(max-width:600px){.pl-pill{padding:5px 10px;font-size:11px}.pl-grid-wrap{padding:10px}}
+.pl-card{background:var(--dark2);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:all 0.2s;position:relative}
+.pl-card:hover{border-color:var(--red);transform:translateY(-3px);background:var(--dark3)}
+.pl-card img{width:100%;aspect-ratio:2.5/3.5;object-fit:cover;display:block;background:var(--dark3)}
+.pl-card-body{padding:5px 7px}
+.pl-card-name{font-size:10px;font-weight:500;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-card-rarity{font-size:8px;color:var(--muted);margin-top:2px}
+.pl-card-num{font-size:8px;color:#444;margin-top:1px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:30;justify-content:center;align-items:center;padding:20px;backdrop-filter:blur(6px)}
+.modal-bg.on{display:flex}
+.modal{background:var(--dark2);border:1px solid var(--border);border-radius:16px;max-width:720px;width:100%;overflow:hidden;position:relative;display:flex;flex-direction:row;max-height:90vh}
+.modal-img-col{flex:0 0 360px;background:var(--dark3);display:flex;align-items:stretch}
+.modal-img-col img{width:100%;object-fit:cover;display:block}
+.modal-body{padding:28px 24px;display:flex;flex-direction:column;justify-content:center;flex:1}
+.modal-name{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:#fff;margin-bottom:10px;line-height:1.1}
+.modal-tag{display:inline-block;padding:4px 12px;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:16px}
+.modal-num{font-size:13px;color:var(--muted);margin-bottom:24px}
+.modal-close{position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.7);border:1px solid var(--border);color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:10}
+.modal-btn{display:block;width:100%;padding:13px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background 0.15s}
+.modal-btn:hover{background:var(--red-dark)}
+@media(max-width:600px){.modal{flex-direction:column;max-width:92vw;max-height:95vh;overflow-y:auto}.modal-img-col{flex:0 0 auto;width:100%}.modal-img-col img{width:100%;height:auto;object-fit:contain;display:block}.modal-body{padding:14px 16px}.modal-name{font-size:20px}.modal-btn{padding:10px}}
+.pl-empty{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+</style>
+
+<div class="pl">
+  <div class="pl-hero">
+    <div class="pl-hero-left">
+      <img class="pl-logo" src="https://i.imgur.com/bl9vMAE.png" alt="PokeLight Logo">
+      <div class="pl-brand-col">
+        <div class="pl-brand">Poke<span>Light</span> DEX</div>
+        <div class="pl-brand-sub">TCG Card Database</div>
+        <div class="pl-set-row">
+          <div class="pl-title">Perfect <span>Order</span></div>
+          <div class="pl-sub">Mega Evolution Series · Englisch · 124 Karten · 27. März 2026</div>
+        </div>
+      </div>
+    </div>
+    <img class="pl-set-art" src="https://images.scrydex.com/pokemon/me3-logo/logo" alt="Set Art">
+  </div>
+  <div class="pl-stats">
+    <div class="pl-stat"><div class="pl-stat-val">124</div><div class="pl-stat-lbl">Total</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">6</div><div class="pl-stat-lbl">SIR</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">5</div><div class="pl-stat-lbl">Mega ex</div></div>
+    <div class="pl-stat"><div class="pl-stat-val">6</div><div class="pl-stat-lbl">Double Rare</div></div>
+  </div>
+  <div class="pl-controls">
+    <div class="pl-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search" placeholder="Karte suchen..." oninput="doFilter()">
+    </div>
+    <div class="pl-pills" id="pills"></div>
+  </div>
+  <div class="pl-grid-wrap">
+    <div class="pl-count" id="count"></div>
+    <div class="pl-grid" id="grid"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-img-col">
+      <img id="m-img" src="" alt="">
+    </div>
+    <div class="modal-body">
+      <div id="m-name" class="modal-name"></div>
+      <div id="m-tag" class="modal-tag"></div>
+      <div id="m-num" class="modal-num"></div>
+      <button class="modal-btn" onclick="openLink('https://pokelight.ch/products')">Im PokeLight Shop kaufen →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARDS=[
+  {n:1,name:"Spinarak",r:"Common"},
+  {n:2,name:"Ariados",r:"Common"},
+  {n:3,name:"Shaymin",r:"Uncommon"},
+  {n:4,name:"Snivy",r:"Common"},
+  {n:5,name:"Servine",r:"Common"},
+  {n:6,name:"Serperior",r:"Rare"},
+  {n:7,name:"Scatterbug",r:"Common"},
+  {n:8,name:"Spewpa",r:"Common"},
+  {n:9,name:"Vivillon",r:"Uncommon"},
+  {n:10,name:"Rowlet",r:"Common"},
+  {n:11,name:"Dartrix",r:"Common"},
+  {n:12,name:"Decidueye ex",r:"Double Rare"},
+  {n:13,name:"Fletchinder",r:"Common"},
+  {n:14,name:"Talonflame",r:"Uncommon"},
+  {n:15,name:"Salandit",r:"Common"},
+  {n:16,name:"Salazzle ex",r:"Double Rare"},
+  {n:17,name:"Turtonator",r:"Uncommon"},
+  {n:18,name:"Seel",r:"Common"},
+  {n:19,name:"Dewgong",r:"Rare"},
+  {n:20,name:"Staryu",r:"Common"},
+  {n:21,name:"Mega Starmie ex",r:"Double Rare"},
+  {n:22,name:"Lapras ex",r:"Double Rare"},
+  {n:23,name:"Amaura",r:"Common"},
+  {n:24,name:"Aurorus",r:"Rare"},
+  {n:25,name:"Volcanion",r:"Uncommon"},
+  {n:26,name:"Shinx",r:"Common"},
+  {n:27,name:"Luxio",r:"Uncommon"},
+  {n:28,name:"Luxray",r:"Rare"},
+  {n:29,name:"Dedenne",r:"Common"},
+  {n:30,name:"Clefairy",r:"Common"},
+  {n:31,name:"Mega Clefable ex",r:"Double Rare"},
+  {n:32,name:"Mawile",r:"Common"},
+  {n:33,name:"Espurr",r:"Common"},
+  {n:34,name:"Meowstic",r:"Uncommon"},
+  {n:35,name:"Spritzee",r:"Common"},
+  {n:36,name:"Aromatisse",r:"Uncommon"},
+  {n:37,name:"Nosepass",r:"Common"},
+  {n:38,name:"Probopass",r:"Common"},
+  {n:39,name:"Hippopotas",r:"Common"},
+  {n:40,name:"Hippowdon",r:"Uncommon"},
+  {n:41,name:"Landorus",r:"Rare"},
+  {n:42,name:"Binacle",r:"Common"},
+  {n:43,name:"Barbaracle",r:"Uncommon"},
+  {n:44,name:"Tyrunt",r:"Common"},
+  {n:45,name:"Tyrantrum",r:"Rare"},
+  {n:46,name:"Hawlucha",r:"Common"},
+  {n:47,name:"Mega Zygarde ex",r:"Double Rare"},
+  {n:48,name:"Gastly",r:"Common"},
+  {n:49,name:"Haunter",r:"Common"},
+  {n:50,name:"Gengar",r:"Rare"},
+  {n:51,name:"Skorupi",r:"Common"},
+  {n:52,name:"Drapion",r:"Uncommon"},
+  {n:53,name:"Yveltal ex",r:"Double Rare"},
+  {n:54,name:"Chien-Pao",r:"Rare"},
+  {n:55,name:"Mega Skarmory ex",r:"Double Rare"},
+  {n:56,name:"Honedge",r:"Common"},
+  {n:57,name:"Doublade",r:"Common"},
+  {n:58,name:"Aegislash",r:"Uncommon"},
+  {n:59,name:"Klefki",r:"Common"},
+  {n:60,name:"Rattata",r:"Common"},
+  {n:61,name:"Raticate",r:"Uncommon"},
+  {n:62,name:"Meowth ex",r:"Double Rare"},
+  {n:63,name:"Snorlax",r:"Common"},
+  {n:64,name:"Bunnelby",r:"Common"},
+  {n:65,name:"Diggersby",r:"Common"},
+  {n:66,name:"Fletchling",r:"Common"},
+  {n:67,name:"Furfrou",r:"Common"},
+  {n:68,name:"Antique Jaw Fossil",r:"Uncommon"},
+  {n:69,name:"Antique Sail Fossil",r:"Uncommon"},
+  {n:70,name:"Core Memory",r:"Uncommon"},
+  {n:71,name:"Crushing Hammer",r:"Uncommon"},
+  {n:72,name:"Energy Search",r:"Common"},
+  {n:73,name:"Energy Swatter",r:"Common"},
+  {n:74,name:"Hole-Digging Shovel",r:"Uncommon"},
+  {n:75,name:"Jacinthe",r:"Uncommon"},
+  {n:76,name:"Judge",r:"Uncommon"},
+  {n:77,name:"Lumiose City",r:"Uncommon"},
+  {n:78,name:"Lumiose Galette",r:"Common"},
+  {n:79,name:"Naveen",r:"Uncommon"},
+  {n:80,name:"Poké Ball",r:"Common"},
+  {n:81,name:"Poké Pad",r:"Uncommon"},
+  {n:82,name:"Pokémon Catcher",r:"Common"},
+  {n:83,name:"Potion",r:"Common"},
+  {n:84,name:"Rosa's Encouragement",r:"Uncommon"},
+  {n:85,name:"Tarragon",r:"Uncommon"},
+  {n:86,name:"Growing Grass Energy",r:"Rare"},
+  {n:87,name:"Rocky Fighting Energy",r:"Rare"},
+  {n:88,name:"Telepathic Psychic Energy",r:"Rare"},
+  {n:89,name:"Spewpa",r:"Illustration Rare"},
+  {n:90,name:"Rowlet",r:"Illustration Rare"},
+  {n:91,name:"Talonflame",r:"Illustration Rare"},
+  {n:92,name:"Aurorus",r:"Illustration Rare"},
+  {n:93,name:"Dedenne",r:"Illustration Rare"},
+  {n:94,name:"Clefairy",r:"Illustration Rare"},
+  {n:95,name:"Espurr",r:"Illustration Rare"},
+  {n:96,name:"Probopass",r:"Illustration Rare"},
+  {n:97,name:"Drapion",r:"Illustration Rare"},
+  {n:98,name:"Doublade",r:"Illustration Rare"},
+  {n:99,name:"Raticate",r:"Illustration Rare"},
+  {n:100,name:"Decidueye ex",r:"Ultra Rare"},
+  {n:101,name:"Salazzle ex",r:"Ultra Rare"},
+  {n:102,name:"Mega Starmie ex",r:"Ultra Rare"},
+  {n:103,name:"Mega Clefable ex",r:"Ultra Rare"},
+  {n:104,name:"Mega Zygarde ex",r:"Ultra Rare"},
+  {n:105,name:"Yveltal ex",r:"Ultra Rare"},
+  {n:106,name:"Mega Skarmory ex",r:"Ultra Rare"},
+  {n:107,name:"Meowth ex",r:"Ultra Rare"},
+  {n:108,name:"Energy Recycler",r:"Ultra Rare"},
+  {n:109,name:"Forest of Vitality",r:"Ultra Rare"},
+  {n:110,name:"Jacinthe",r:"Ultra Rare"},
+  {n:111,name:"Lumiose City",r:"Ultra Rare"},
+  {n:112,name:"Naveen",r:"Ultra Rare"},
+  {n:113,name:"Poké Pad",r:"Ultra Rare"},
+  {n:114,name:"Rosa's Encouragement",r:"Ultra Rare"},
+  {n:115,name:"Sacred Ash",r:"Ultra Rare"},
+  {n:116,name:"Tarragon",r:"Ultra Rare"},
+  {n:117,name:"Wondrous Patch",r:"Ultra Rare"},
+  {n:118,name:"Mega Starmie ex",r:"Special Illustration Rare"},
+  {n:119,name:"Mega Clefable ex",r:"Special Illustration Rare"},
+  {n:120,name:"Mega Zygarde ex",r:"Special Illustration Rare"},
+  {n:121,name:"Meowth ex",r:"Special Illustration Rare"},
+  {n:122,name:"Jacinthe",r:"Special Illustration Rare"},
+  {n:123,name:"Rosa's Encouragement",r:"Special Illustration Rare"},
+  {n:124,name:"Mega Zygarde ex",r:"Hyper Rare"},
+];
+
+const RARITIES=['Alle','Common','Uncommon','Rare','Double Rare','Illustration Rare','Ultra Rare','Special Illustration Rare','Hyper Rare'];
+const RC={
+  'Special Illustration Rare':{bg:'rgba(100,80,220,0.2)',text:'#a090ff'},
+  'Hyper Rare':{bg:'rgba(232,24,26,0.25)',text:'#ff8080'},
+  'Illustration Rare':{bg:'rgba(20,180,120,0.2)',text:'#40d090'},
+  'Ultra Rare':{bg:'rgba(220,160,20,0.15)',text:'#d4a830'},
+  'Double Rare':{bg:'rgba(50,120,220,0.2)',text:'#60a0ff'},
+  'Rare':{bg:'rgba(50,180,80,0.15)',text:'#50c060'},
+  'Uncommon':{bg:'rgba(120,120,140,0.15)',text:'#8888aa'},
+  'Common':{bg:'rgba(70,70,80,0.15)',text:'#555566'},
+};
+
+let curRarity='Alle';
+
+function init(){
+  document.getElementById('pills').innerHTML=RARITIES.map((r,i)=>
+    `<button class="pl-pill${i===0?' on':''}" onclick="setRarity('${r}',this)">${r}</button>`
+  ).join('');
+  doFilter();
+}
+
+function setRarity(r,btn){
+  curRarity=r;
+  document.querySelectorAll('.pl-pill').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  doFilter();
+}
+
+function doFilter(){
+  const q=document.getElementById('search').value.toLowerCase();
+  let list=curRarity==='Alle'?CARDS:CARDS.filter(c=>c.r===curRarity);
+  if(q)list=list.filter(c=>c.name.toLowerCase().includes(q));
+  document.getElementById('count').textContent=list.length+' Karten';
+  if(!list.length){document.getElementById('grid').innerHTML='<div class="pl-empty">Keine Karten gefunden</div>';return;}
+  document.getElementById('grid').innerHTML=list.map(c=>`
+    <div class="pl-card" onclick="showCard(${c.n})">
+      <img src="https://images.scrydex.com/pokemon/me3-${c.n}/small" loading="lazy" alt="${c.name}" onerror="this.style.opacity=0.1">
+      <div class="pl-card-body">
+        <div class="pl-card-name">${c.name}</div>
+        <div class="pl-card-rarity">${c.r}</div>
+        <div class="pl-card-num">#${c.n}/124</div>
+      </div>
+    </div>`).join('');
+}
+
+function showCard(n){
+  const c=CARDS.find(x=>x.n===n);if(!c)return;
+  document.getElementById('m-img').src=`https://images.scrydex.com/pokemon/me3-${c.n}/medium`;
+  document.getElementById('m-name').textContent=c.name;
+  const tag=document.getElementById('m-tag');
+  tag.textContent=c.r;
+  const col=RC[c.r]||{bg:'rgba(70,70,80,0.15)',text:'#888'};
+  tag.style.background=col.bg;tag.style.color=col.text;
+  document.getElementById('m-num').textContent='Karte Nr. '+c.n+' / 124';
+  document.getElementById('modal').classList.add('on');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('on');}
+init();
+
+function startLoader(){
+  document.getElementById('pl-enter').style.display='none';
+  document.getElementById('pl-loading').style.display='flex';
+
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();
+
+  function beep(freq,start,dur,vol=0.18,type='sine'){
+    const o=ctx.createOscillator();
+    const g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime+start);
+    g.gain.setValueAtTime(0,ctx.currentTime+start);
+    g.gain.linearRampToValueAtTime(vol,ctx.currentTime+start+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+start+dur);
+    o.start(ctx.currentTime+start);
+    o.stop(ctx.currentTime+start+dur+0.05);
+  }
+
+  function noise(start,dur,vol=0.06){
+    const buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
+    const src=ctx.createBufferSource();
+    const g=ctx.createGain();
+    const f=ctx.createBiquadFilter();
+    f.type='bandpass';f.frequency.value=1200;f.Q.value=0.8;
+    src.buffer=buf;src.connect(f);f.connect(g);g.connect(ctx.destination);
+    g.gain.setValueAtTime(0,ctx.currentTime+start);
+    g.gain.linearRampToValueAtTime(vol,ctx.currentTime+start+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+start+dur);
+    src.start(ctx.currentTime+start);
+    src.stop(ctx.currentTime+start+dur+0.05);
+  }
+
+  // Glitch zaps
+  noise(0.0, 0.08, 0.10);
+  beep(180, 0.0, 0.12, 0.10, 'sawtooth');
+  noise(0.15, 0.06, 0.08);
+  beep(320, 0.18, 0.08, 0.08, 'square');
+
+  // Reveal sweep tones
+  beep(220, 0.5, 0.3, 0.12);
+  beep(330, 0.75, 0.25, 0.10);
+  beep(440, 1.0, 0.2, 0.10);
+
+  // Mid glitch burst
+  noise(1.6, 0.05, 0.09);
+  beep(600, 1.62, 0.05, 0.07, 'sawtooth');
+  noise(1.7, 0.04, 0.07);
+
+  // Scan pulses
+  beep(280, 2.2, 0.15, 0.09);
+  beep(280, 2.5, 0.15, 0.09);
+  beep(280, 2.8, 0.15, 0.09);
+
+  // Final power-up chord
+  beep(220, 3.3, 0.5, 0.14);
+  beep(330, 3.35, 0.45, 0.12);
+  beep(550, 3.4, 0.4, 0.10);
+  beep(880, 3.5, 0.35, 0.08);
+  noise(3.3, 0.12, 0.07);
+
+  setTimeout(()=>{document.getElementById('pl-loader').classList.add('hide');document.body.classList.remove('loading');},4000);
+}
+</script>
+</body></html>
